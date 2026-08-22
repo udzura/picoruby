@@ -12,16 +12,21 @@ npm install
 npm run dev
 ```
 
-Then request the local Worker:
+Then request the three example paths:
 
 ```console
+curl http://localhost:8787/ruby_version
+curl http://localhost:8787/factorial
 curl http://localhost:8787/hello
 ```
 
-The response should start with:
+The responses show the PicoRuby/mruby versions, a calculation performed by
+Ruby, and the original request:
 
 ```text
-Hello from PicoRuby: GET http://localhost:8787/hello
+PicoRuby 4.0.3 | mruby 4.0.0 (Ruby 4.0)
+factorial(6) = 720
+GET http://localhost:8787/hello
 ```
 
 The runtime creates one PicoRuby VM per Worker isolate. Calls into Ruby are

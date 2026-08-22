@@ -12,6 +12,38 @@ const glueSource = fs.readFileSync(
   new URL("../dist/picoruby-worker.js", import.meta.url),
   "utf8",
 );
+const versionHeader = fs.readFileSync(
+  new URL("../../../../../include/version.h", import.meta.url),
+  "utf8",
+);
+const mrubyVersionHeader = fs.readFileSync(
+  new URL(
+    "../../../../../mrbgems/picoruby-mruby/lib/mruby/include/mruby/version.h",
+    import.meta.url,
+  ),
+  "utf8",
+);
+const picoRubyVersion = versionHeader.match(
+  /^#define PICORUBY_VERSION "([^"]+)"$/m,
+)?.[1];
+const rubyVersion = mrubyVersionHeader.match(
+  /^#define MRUBY_RUBY_VERSION\s+"([^"]+)"$/m,
+)?.[1];
+const rubyEngine = mrubyVersionHeader.match(
+  /^#define MRUBY_RUBY_ENGINE\s+"([^"]+)"$/m,
+)?.[1];
+const mrubyVersion = ["MAJOR", "MINOR", "TEENY"]
+  .map((part) =>
+    mrubyVersionHeader.match(
+      new RegExp(`^#define MRUBY_RELEASE_${part}\\s+(\\d+)$`, "m"),
+    )?.[1],
+  )
+  .join(".");
+
+assert.ok(picoRubyVersion, "PICORUBY_VERSION was not found in include/version.h");
+assert.ok(rubyVersion, "MRUBY_RUBY_VERSION was not found");
+assert.ok(rubyEngine, "MRUBY_RUBY_ENGINE was not found");
+assert.doesNotMatch(mrubyVersion, /undefined/);
 
 assert.ok(imports.length <= 32, `unexpectedly large import surface: ${imports.length}`);
 assert.equal(
@@ -36,12 +68,25 @@ async function loadRuntime(appName) {
 }
 
 const runtime = await loadRuntime("app");
-const body = dispatch(runtime, {
+const versionBody = dispatch(runtime, {
+  method: "GET",
+  url: "https://example.com/ruby_version",
+});
+const factorialBody = dispatch(runtime, {
+  method: "GET",
+  url: "https://example.com/factorial",
+});
+const helloBody = dispatch(runtime, {
   method: "GET",
   url: "https://example.com/hello",
 });
 
-assert.equal(body, "Hello from PicoRuby: GET https://example.com/hello");
+assert.equal(
+  versionBody,
+  `PicoRuby ${picoRubyVersion} | ${rubyEngine} ${mrubyVersion} (Ruby ${rubyVersion})`,
+);
+assert.equal(factorialBody, "factorial(6) = 720");
+assert.equal(helloBody, "GET https://example.com/hello");
 
 const raisingRuntime = await loadRuntime("raise");
 assert.throws(
@@ -55,4 +100,6 @@ assert.throws(
   /must return a String/,
 );
 
-console.log(body);
+console.log(versionBody);
+console.log(factorialBody);
+console.log(helloBody);

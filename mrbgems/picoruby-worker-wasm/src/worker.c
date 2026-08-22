@@ -10,6 +10,7 @@
 #include <mruby/variable.h>
 
 #include <task.h>
+#include <version.h>
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -233,7 +234,8 @@ picorb_worker_error_len(void)
 void
 mrb_picoruby_worker_wasm_gem_init(mrb_state *mrb)
 {
-  (void)mrb;
+  struct RClass *worker = mrb_define_module(mrb, "PicoRubyWorker");
+  mrb_define_const(mrb, worker, "VERSION", mrb_str_new_cstr(mrb, picorb_version()));
 }
 
 void
