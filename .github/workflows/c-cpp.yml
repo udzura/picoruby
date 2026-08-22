@@ -115,3 +115,41 @@ jobs:
 
     - name: Test WASM
       run: rake test:gems:wasm
+
+  test-worker-wasm:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+
+    - name: Checkout recursive
+      uses: actions/checkout@v7
+      with:
+        submodules: recursive
+        fetch-depth: 0
+
+    - name: Setup Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '4.0.1'
+        bundler-cache: true
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Setup Emscripten
+      uses: mymindstorm/setup-emsdk@v14
+      with:
+        version: '5.0.7'
+
+    - name: Test Cloudflare Workers runtime
+      run: rake worker_wasm:smoke
+
+    - name: Bundle Cloudflare Workers example
+      working-directory: mrbgems/picoruby-worker-wasm/example/cloudflare
+      run: |
+        npm ci
+        npm run check
